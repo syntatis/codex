@@ -35,7 +35,7 @@
 	},
 	"require": {
 		"php": "^7.4 || ^8.0",
-		"adbario/php-dot-notation": "^3.3",
+		"adbario/php-dot-notation": "^3.5",
 		"pimple/pimple": "^3.6"
 	},
 	"require-dev": {
@@ -46,7 +46,7 @@
 		"phpstan/phpstan-phpunit": "^2.0",
 		"phpstan/phpstan-strict-rules": "^2.0",
 		"phpunit/phpunit": "^9.6",
-		"roots/wordpress": "^7.0",
+		"roots/wordpress": "^7.1",
 		"symfony/var-dumper": "^5.4",
 		"syntatis/coding-standard": "^2.0",
 		"szepeviktor/phpstan-wordpress": "^2.0",
