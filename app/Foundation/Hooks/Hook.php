@@ -17,7 +17,7 @@ use function is_callable;
 use function is_object;
 use function is_string;
 use function preg_match;
-use function spl_object_hash;
+use function spl_object_id;
 use function trim;
 
 /**
@@ -279,7 +279,7 @@ final class Hook
 			return $callback[0] . '::' . $callback[1];
 		}
 
-		return spl_object_hash(Closure::fromCallable($callback));
+		return (string) spl_object_id(Closure::fromCallable($callback));
 	}
 
 	/** @param string|callable $ref The callback or ref to remove from the action hook. */

@@ -10,6 +10,11 @@ use Codex\Foundation\Hooks\Hook;
 use Codex\Tests\WPTestCase;
 use InvalidArgumentException;
 
+use function restore_error_handler;
+use function set_error_handler;
+
+use const E_DEPRECATED;
+
 class HookTest extends WPTestCase
 {
 	private Hook $hook;
@@ -36,6 +41,32 @@ class HookTest extends WPTestCase
 		$this->hook->addAction('wp', $func);
 
 		$this->assertSame(10, has_action('wp', $func));
+	}
+
+	public function testAddClosureWithoutDeprecation(): void
+	{
+		$deprecations = [];
+
+		set_error_handler(
+			static function (int $errorNumber, string $errorMessage) use (&$deprecations): bool {
+				if ($errorNumber !== E_DEPRECATED) {
+					return false;
+				}
+
+				$deprecations[] = $errorMessage;
+
+				return true;
+			},
+		);
+
+		try {
+			$this->hook->addAction('wp', static fn () => true);
+			$this->hook->addFilter('the_content', static fn ($value) => $value);
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertSame([], $deprecations);
 	}
 
 	public function testAddActionPriority(): void
