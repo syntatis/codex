@@ -12,6 +12,7 @@ use InvalidArgumentException;
 
 use function restore_error_handler;
 use function set_error_handler;
+use function strpos;
 
 use const E_DEPRECATED;
 
@@ -48,8 +49,12 @@ class HookTest extends WPTestCase
 		$deprecations = [];
 
 		set_error_handler(
-			static function (int $errorNumber, string $errorMessage) use (&$deprecations): bool {
+			static function (int $errorNumber, string $errorMessage, string $errorFile) use (&$deprecations): bool {
 				if ($errorNumber !== E_DEPRECATED) {
+					return false;
+				}
+
+				if (strpos($errorFile, '/app/Foundation/Hooks/Hook.php') === false) {
 					return false;
 				}
 
