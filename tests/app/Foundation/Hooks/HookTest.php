@@ -227,9 +227,13 @@ class HookTest extends WPTestCase
 	{
 		$func = static fn ($value) => null;
 
-		$this->expectException(InvalidArgumentException::class);
-
-		$this->hook->addAction('wp_footer', $func, 70, 1, ['id' => '#bar']);
+		try {
+			$this->hook->addAction('wp_footer', $func, 70, 1, ['id' => '#bar']);
+			$this->fail('An InvalidArgumentException should be thrown for an invalid ref ID.');
+		} catch (InvalidArgumentException $exception) {
+			$this->assertStringContainsString('Invalid ref ID format.', $exception->getMessage());
+			$this->assertFalse(has_action('wp_footer', $func));
+		}
 	}
 
 	/** @group with-ref */
@@ -421,11 +425,17 @@ class HookTest extends WPTestCase
 	/** @group with-ref */
 	public function testAddRefExists(): void
 	{
+		$duplicate = static fn () => true;
+
 		$this->hook->addFilter('the_content', static fn () => true, 320, 1, ['id' => 'ref-true']);
 
-		$this->expectException(RefExistsException::class);
-
-		$this->hook->addFilter('the_content_rss', static fn () => true, 320, 1, ['id' => 'ref-true']);
+		try {
+			$this->hook->addFilter('the_content_rss', $duplicate, 320, 1, ['id' => 'ref-true']);
+			$this->fail('A RefExistsException should be thrown for a duplicate ref ID.');
+		} catch (RefExistsException $exception) {
+			$this->assertStringContainsString('Reference "#ref-true" already exists', $exception->getMessage());
+			$this->assertFalse(has_filter('the_content_rss', $duplicate));
+		}
 	}
 
 	public function testRemoveAll(): void
