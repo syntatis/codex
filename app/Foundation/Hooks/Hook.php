@@ -69,12 +69,12 @@ final class Hook
 		int $acceptedArgs = 1,
 		array $options = []
 	): void {
-		add_action($name, $callback, $priority, $acceptedArgs);
-
 		$nativeId = $this->getNativeId($callback);
 		$namedId = $this->getNamedId($options) ?? $nativeId;
 
 		$this->addRef($namedId, $nativeId, ['callback' => $callback]);
+
+		add_action($name, $callback, $priority, $acceptedArgs);
 
 		$this->actions = $this->add($this->actions, $name, $callback, $priority, $acceptedArgs);
 	}
@@ -95,12 +95,12 @@ final class Hook
 		int $acceptedArgs = 1,
 		array $options = []
 	): void {
-		add_filter($name, $callback, $priority, $acceptedArgs);
-
 		$nativeId = $this->getNativeId($callback);
 		$namedId = $this->getNamedId($options) ?? $nativeId;
 
 		$this->addRef($namedId, $nativeId, ['callback' => $callback]);
+
+		add_filter($name, $callback, $priority, $acceptedArgs);
 
 		$this->filters = $this->add($this->filters, $name, $callback, $priority, $acceptedArgs);
 	}
