@@ -50,7 +50,7 @@
 		"symfony/var-dumper": "^5.4",
 		"syntatis/coding-standard": "^2.1",
 		"szepeviktor/phpstan-wordpress": "^2.0",
-		"wp-phpunit/wp-phpunit": "^7.1",
+		"wp-phpunit/wp-phpunit": "^7.2",
 		"yoast/phpunit-polyfills": "^4.0"
 	},
 	"scripts": {
