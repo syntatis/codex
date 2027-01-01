@@ -1,0 +1,8 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "codex/block-e",
+	"version": "1.0.0",
+	"title": "Block E",
+	"category": "widgets"
+}

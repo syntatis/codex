@@ -6,6 +6,7 @@ namespace Codex\Foundation;
 
 use InvalidArgumentException;
 use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use SplFileInfo;
 
 use function file_exists;
@@ -27,9 +28,12 @@ class Blocks
 
 	public function register(): void
 	{
-		$blocks = new RecursiveDirectoryIterator(
-			$this->blocksPath,
-			RecursiveDirectoryIterator::SKIP_DOTS,
+		$blocks = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator(
+				$this->blocksPath,
+				RecursiveDirectoryIterator::SKIP_DOTS,
+			),
+			RecursiveIteratorIterator::SELF_FIRST,
 		);
 
 		foreach ($blocks as $block) {
@@ -37,11 +41,13 @@ class Blocks
 				continue;
 			}
 
-			if (! file_exists($block->getRealPath() . '/block.json')) {
+			$blockPath = $block->getRealPath();
+
+			if (! file_exists($blockPath . '/block.json')) {
 				continue;
 			}
 
-			register_block_type($block->getRealPath());
+			register_block_type($blockPath);
 		}
 	}
 }

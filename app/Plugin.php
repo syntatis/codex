@@ -20,14 +20,20 @@ use Pimple\Container as PimpleContainer;
 use Pimple\Psr11\Container;
 use Psr\Container\ContainerInterface;
 use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use SplFileInfo;
 
 use function dirname;
+use function explode;
+use function is_array;
 use function is_dir;
 use function is_file;
 use function is_string;
 use function is_subclass_of;
 use function method_exists;
+use function str_replace;
+use function strlen;
+use function substr;
 use function trim;
 
 /**
@@ -225,7 +231,9 @@ final class Plugin
 			$configPath = wp_normalize_path(dirname($pluginFilePath) . '/inc/config');
 
 			if (is_dir($configPath)) {
-				$iterator = new RecursiveDirectoryIterator($configPath, RecursiveDirectoryIterator::SKIP_DOTS);
+				$iterator = new RecursiveIteratorIterator(
+					new RecursiveDirectoryIterator($configPath, RecursiveDirectoryIterator::SKIP_DOTS),
+				);
 
 				foreach ($iterator as $configFile) {
 					if (
@@ -235,7 +243,23 @@ final class Plugin
 						continue;
 					}
 
-					$config[$configFile->getBasename('.php')] = include $configFile->getRealPath();
+					$pathname = $configFile->getPathname();
+					$relativePath = substr($pathname, strlen($configPath) + 1);
+					$keys = explode('/', str_replace('\\', '/', substr($relativePath, 0, -strlen('.php'))));
+
+					$target = &$config;
+
+					foreach ($keys as $key) {
+						if (! isset($target[$key]) || ! is_array($target[$key])) {
+							$target[$key] = [];
+						}
+
+						$target = &$target[$key];
+					}
+
+					$target = include $pathname;
+
+					unset($target);
 				}
 			}
 
