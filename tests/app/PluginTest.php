@@ -14,6 +14,7 @@ use Codex\Core\Config;
 use Codex\Facades\App;
 use Codex\Foundation\Hooks\Hook;
 use Codex\Plugin;
+use InvalidArgumentException;
 use Pimple\Container;
 use Psr\Container\ContainerInterface;
 use stdClass;
@@ -277,6 +278,50 @@ class PluginTest extends WPTestCase
 		$app->boot();
 
 		self::assertFalse(isset($GLOBALS[Unotes::class]));
+	}
+
+	public function testConfigRequiresAppName(): void
+	{
+		$app = new Plugin(
+			new class () implements Extendable {
+				public function getInstances(ContainerInterface $container): iterable
+				{
+					return [];
+				}
+			},
+		);
+		$app->setPluginFilePath(self::getFixturesPath('/invalid-config/plugin.php'));
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The app "name" is required and cannot be empty.');
+
+		$app->boot();
+	}
+
+	public function testActivationHooksRequirePluginFile(): void
+	{
+		$ext = new class () implements Extendable, Activatable, Deactivatable {
+			public function getInstances(ContainerInterface $container): iterable
+			{
+				return [];
+			}
+
+			public function activate(ContainerInterface $container): void
+			{
+			}
+
+			public function deactivate(ContainerInterface $container): void
+			{
+			}
+		};
+		$pluginFile = self::getFixturesPath('/missing-plugin.php');
+
+		$app = new Plugin($ext);
+		$app->setPluginFilePath($pluginFile);
+		$app->boot();
+
+		self::assertFalse(isset($GLOBALS['wp_filter']['activate_' . plugin_basename($pluginFile)]));
+		self::assertFalse(isset($GLOBALS['wp_filter']['deactivate_' . plugin_basename($pluginFile)]));
 	}
 }
 

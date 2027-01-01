@@ -184,6 +184,19 @@ class HookTest extends WPTestCase
 		$this->assertSame(190, has_action('get_sidebar', '__return_true'));
 	}
 
+	public function testRemoveFilterInvalidNamedFunction(): void
+	{
+		$func = static fn ($value) => $value;
+
+		$this->hook->addFilter('the_content', $func, 190);
+
+		$this->assertSame(190, has_filter('the_content', $func));
+
+		$this->hook->removeFilter('the_content', '__invalid_function__', 190);
+
+		$this->assertSame(190, has_filter('the_content', $func));
+	}
+
 	public function testRemoveActionClassMethod(): void
 	{
 		$callback = new CallbackTest();
@@ -487,18 +500,29 @@ class HookTest extends WPTestCase
 	public function testReuseRefAfterRemoveAll(): void
 	{
 		$func = static fn () => true;
+		$filterFunc = static fn () => true;
 
 		$this->hook->addAction('wp', $func, 10, 1, ['id' => 'reusable']);
+		$this->hook->addFilter('the_content', $filterFunc, 10, 1, ['id' => 'reusable-filter']);
 
 		$this->assertSame(10, $this->hook->hasAction('wp', '#reusable'));
+		$this->assertSame(10, $this->hook->hasFilter('the_content', '#reusable-filter'));
 
 		$this->hook->removeAll();
 
 		$this->assertFalse($this->hook->hasAction('wp', '#reusable'));
+		$this->assertFalse($this->hook->hasFilter('the_content', '#reusable-filter'));
+
+		// Stale lookups and removals after removeAll are no-ops.
+		$this->assertFalse($this->hook->hasAction('wp', 'missing-function'));
+		$this->hook->removeAction('wp', '#reusable');
+		$this->hook->removeFilter('the_content', '#reusable-filter');
 
 		$this->hook->addAction('wp', $func, 10, 1, ['id' => 'reusable']);
+		$this->hook->addFilter('the_content', $filterFunc, 10, 1, ['id' => 'reusable-filter']);
 
 		$this->assertSame(10, $this->hook->hasAction('wp', '#reusable'));
+		$this->assertSame(10, $this->hook->hasFilter('the_content', '#reusable-filter'));
 	}
 
 	public function testHasAction(): void
@@ -579,9 +603,15 @@ class HookTest extends WPTestCase
 	 */
 	public function testInvalidRefVariations(string $ref): void
 	{
-		$this->expectException(InvalidArgumentException::class);
+		$func = static fn () => true;
 
-		$this->hook->addFilter('the_content', static fn () => true, 321, 1, ['id' => $ref]);
+		try {
+			$this->hook->addFilter('the_content', $func, 321, 1, ['id' => $ref]);
+			$this->fail('An InvalidArgumentException should be thrown for an invalid ref ID.');
+		} catch (InvalidArgumentException $exception) {
+			$this->assertStringContainsString('Invalid ref ID format.', $exception->getMessage());
+			$this->assertFalse(has_filter('the_content', $func));
+		}
 	}
 
 	public static function dataInvalidRefVariations(): iterable
