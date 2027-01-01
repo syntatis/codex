@@ -161,6 +161,15 @@ class ParserTest extends WPTestCase
 		$this->assertSame($instance, $added['function']);
 	}
 
+	public function testClassAttributeOnNonCallableObjectIsIgnored(): void
+	{
+		$instance = new ClassWithAttributeOnly();
+		$hook = new Hook();
+		$hook->parse($instance);
+
+		$this->assertFalse(isset($GLOBALS['wp_filter']['init'][789]));
+	}
+
 	public function testParseSameClassTwice(): void
 	{
 		$first = new WithSubclassedAttributes();
@@ -308,6 +317,14 @@ class WithSubclassedAttributes
 class SubclassedActionInvocable
 {
 	public function __invoke(): void
+	{
+	}
+}
+
+#[Action(name: 'init', priority: 789)]
+class ClassWithAttributeOnly
+{
+	public function foo()
 	{
 	}
 }
