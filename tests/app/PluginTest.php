@@ -95,6 +95,7 @@ class PluginTest extends WPTestCase
 		$this->assertFalse($config->has('non-existent-key'));
 		$this->assertTrue($config->isBlank('empty'));
 		$this->assertTrue($config->isBlank('blank'));
+		$this->assertSame('hello', $config->get('admin.settings.greeting'));
 	}
 
 	public function testActivatable(): void
