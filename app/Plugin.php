@@ -13,7 +13,6 @@ use Codex\Contracts\Extendable;
 use Codex\Contracts\Hookable;
 use Codex\Core\App;
 use Codex\Core\Config;
-use Codex\Foundation\Blocks;
 use Codex\Foundation\Hooks\Hook;
 use InvalidArgumentException;
 use Pimple\Container as PimpleContainer;
@@ -122,8 +121,6 @@ final class Plugin
 			);
 		}
 
-		/** @var App $app */
-		$app = $this->container->get('app');
 		/** @var Config $config */
 		$config = $this->container->get('config');
 
@@ -137,24 +134,6 @@ final class Plugin
 			$textDomain = $config->get('app.text_domain');
 
 			load_plugin_textdomain($textDomain, false, dirname($this->pluginFilePath) . '/inc/languages/');
-		}
-
-		/**
-		 * Register the blocks found in the blocks directory.
-		 */
-		if (! $config->isBlank('app.blocks_path')) {
-			/** @var string $blocksPath */
-			$blocksPath = $config->get('app.blocks_path');
-			$blocksDir = $app->dir($blocksPath);
-
-			if (is_dir($blocksDir)) {
-				$blocks = new Blocks($blocksDir);
-
-				/**
-				 * Register the blocks found in the specified blocks directory.
-				 */
-				$this->hook->addAction('init', [$blocks, 'register'], 10, 1, ['id' => 'blocks-register']);
-			}
 		}
 
 		$this->bootInstances();
