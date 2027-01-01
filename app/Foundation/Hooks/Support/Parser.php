@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Codex\Foundation\Hooks\Support;
 
-use Codex\Contracts\Hookable;
 use Codex\Foundation\Hooks\Action;
 use Codex\Foundation\Hooks\Filter;
 use Codex\Foundation\Hooks\Hook;
@@ -18,7 +17,7 @@ use function strlen;
 use function strncmp;
 
 /** @internal */
-final class Parser implements Hookable
+final class Parser
 {
 	/**
 	 * Parsed hook metadata, cached by class name.
@@ -34,15 +33,11 @@ final class Parser implements Hookable
 	// @phpstan-ignore-next-line
 	private ReflectionClass $ref;
 
-	public function __construct(object $obj)
+	public function __construct(object $obj, Hook $hook)
 	{
 		$this->obj = $obj;
-		$this->ref = new ReflectionClass($this->obj);
-	}
-
-	public function hook(Hook $hook): void
-	{
 		$this->hook = $hook;
+		$this->ref = new ReflectionClass($this->obj);
 	}
 
 	public function parse(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Codex\Foundation\Hooks;
 
-use Closure;
 use Codex\Foundation\Hooks\Exceptions\RefExistsException;
 use Codex\Foundation\Hooks\Support\Parser;
 use InvalidArgumentException;
@@ -213,9 +212,7 @@ final class Hook
 	 */
 	public function parse(object $obj): void
 	{
-		$parser = new Parser($obj);
-		$parser->hook($this);
-		$parser->parse();
+		(new Parser($obj, $this))->parse();
 	}
 
 	/** @param array{callback:callable} $entry */
@@ -269,7 +266,11 @@ final class Hook
 			return $callback[0] . '::' . $callback[1];
 		}
 
-		return (string) spl_object_id(Closure::fromCallable($callback));
+		if (is_object($callback)) {
+			return (string) spl_object_id($callback);
+		}
+
+		return '';
 	}
 
 	/** @param string|callable $ref The callback or ref to remove from the action hook. */
