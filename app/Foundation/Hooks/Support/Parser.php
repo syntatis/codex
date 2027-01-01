@@ -8,6 +8,7 @@ use Codex\Contracts\Hookable;
 use Codex\Foundation\Hooks\Action;
 use Codex\Foundation\Hooks\Filter;
 use Codex\Foundation\Hooks\Hook;
+use ReflectionAttribute;
 use ReflectionClass;
 
 use function is_callable;
@@ -50,23 +51,22 @@ final class Parser implements Hookable
 			return;
 		}
 
-		$actions = $this->ref->getAttributes(Action::class);
-		$filters = $this->ref->getAttributes(Filter::class);
+		$attributes = $this->ref->getAttributes(Filter::class, ReflectionAttribute::IS_INSTANCEOF);
 
-		foreach ($actions as $action) {
-			$instance = $action->newInstance();
+		foreach ($attributes as $attribute) {
+			$instance = $attribute->newInstance();
 
-			$this->hook->addAction(
-				$instance->getName(),
-				$this->obj,
-				$instance->getPriority(),
-				$instance->getAcceptedArgs(),
-				$instance->getOptions(),
-			);
-		}
+			if ($instance instanceof Action) {
+				$this->hook->addAction(
+					$instance->getName(),
+					$this->obj,
+					$instance->getPriority(),
+					$instance->getAcceptedArgs(),
+					$instance->getOptions(),
+				);
 
-		foreach ($filters as $filter) {
-			$instance = $filter->newInstance();
+				continue;
+			}
 
 			$this->hook->addFilter(
 				$instance->getName(),
@@ -96,24 +96,23 @@ final class Parser implements Hookable
 				continue;
 			}
 
-			$actions = $method->getAttributes(Action::class);
-			$filters = $method->getAttributes(Filter::class);
+			$attributes = $method->getAttributes(Filter::class, ReflectionAttribute::IS_INSTANCEOF);
 
-			foreach ($actions as $action) {
-				$instance = $action->newInstance();
+			foreach ($attributes as $attribute) {
+				$instance = $attribute->newInstance();
 
-				$this->hook->addAction(
-					$instance->getName(),
-					// @phpstan-ignore-next-line - $method->getName() is callable
-					[$this->obj, $method->getName()],
-					$instance->getPriority(),
-					$instance->getAcceptedArgs(),
-					$instance->getOptions(),
-				);
-			}
+				if ($instance instanceof Action) {
+					$this->hook->addAction(
+						$instance->getName(),
+						// @phpstan-ignore-next-line - $method->getName() is callable
+						[$this->obj, $method->getName()],
+						$instance->getPriority(),
+						$instance->getAcceptedArgs(),
+						$instance->getOptions(),
+					);
 
-			foreach ($filters as $filter) {
-				$instance = $filter->newInstance();
+					continue;
+				}
 
 				$this->hook->addFilter(
 					$instance->getName(),

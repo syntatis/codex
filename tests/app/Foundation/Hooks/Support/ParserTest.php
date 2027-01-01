@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Codex\Tests\Foundation\Hooks\Support;
 
+use Attribute;
 use Codex\Contracts\Hookable;
 use Codex\Foundation\Hooks\Action;
 use Codex\Foundation\Hooks\Filter;
@@ -138,6 +139,28 @@ class ParserTest extends WPTestCase
 		$this->assertEquals(1, $added['accepted_args']);
 	}
 
+	public function testSubclassedAttributesOnMethod(): void
+	{
+		$instance = new WithSubclassedAttributes();
+		$hook = new Hook();
+		$hook->parse($instance);
+
+		$this->assertEquals(345, has_action('init', [$instance, 'onAction']));
+		$this->assertEquals(456, has_filter('the_content', [$instance, 'onFilter']));
+	}
+
+	public function testSubclassedAttributeOnClass(): void
+	{
+		$instance = new SubclassedActionInvocable();
+		$hook = new Hook();
+		$hook->parse($instance);
+
+		$hooks = $GLOBALS['wp_filter']['init'][567];
+		$added = $hooks[array_key_first($hooks)];
+
+		$this->assertSame($instance, $added['function']);
+	}
+
 	public function testWithConstructor(): void
 	{
 		$instance = new WithConstructor();
@@ -235,6 +258,38 @@ class WithDoubleDashed
 	}
 }
 
+
+#[Attribute(Attribute::TARGET_METHOD | Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
+class CustomAction extends Action
+{
+}
+
+#[Attribute(Attribute::TARGET_METHOD | Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
+class CustomFilter extends Filter
+{
+}
+
+class WithSubclassedAttributes
+{
+	#[CustomAction(name: 'init', priority: 345)]
+	public function onAction()
+	{
+	}
+
+	#[CustomFilter(name: 'the_content', priority: 456)]
+	public function onFilter()
+	{
+		return '';
+	}
+}
+
+#[CustomAction(name: 'init', priority: 567)]
+class SubclassedActionInvocable
+{
+	public function __invoke(): void
+	{
+	}
+}
 class WithPrivateMethod
 {
 	#[Action(name: 'admin_bar_init', priority: 99)]
