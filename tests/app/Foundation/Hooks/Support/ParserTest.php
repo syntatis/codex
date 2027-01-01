@@ -151,7 +151,7 @@ class ParserTest extends WPTestCase
 
 	public function testSubclassedAttributeOnClass(): void
 	{
-		$instance = new SubclassedActionInvokable();
+		$instance = new SubclassedActionInvocable();
 		$hook = new Hook();
 		$hook->parse($instance);
 
@@ -284,7 +284,7 @@ class WithSubclassedAttributes
 }
 
 #[CustomAction(name: 'init', priority: 567)]
-class SubclassedActionInvokable
+class SubclassedActionInvocable
 {
 	public function __invoke(): void
 	{
