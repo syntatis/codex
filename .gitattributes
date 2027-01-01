@@ -2,6 +2,8 @@
 # https://www.kernel.org/pub/software/scm/git/docs/gitattributes.html
 
 # Ignore all test and documentation with "export-ignore".
+/.agents export-ignore
+/.claude export-ignore
 /.devcontainer export-ignore
 /.editorconfig export-ignore
 /.env export-ignore
