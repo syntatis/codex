@@ -159,7 +159,7 @@ final class Plugin
 				continue;
 			}
 
-			$service = new $service($this->pimple, $this->hook);
+			$service = new $service($this->pimple);
 
 			if (method_exists($service, 'register')) {
 				$service->register();

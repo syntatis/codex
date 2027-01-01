@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Codex\Core;
 
-use Adbar\Dot;
-
+use function array_key_exists;
 use function count;
-use function dot;
+use function explode;
 use function is_array;
 use function is_string;
 use function trim;
@@ -15,13 +14,13 @@ use function trim;
 /** @internal This class should not be used directly, Developers should use the `Config` facade instead. */
 final class Config
 {
-	/** @var Dot<string,mixed> */
-	private Dot $dot;
+	/** @var array<string,mixed> */
+	private array $config;
 
-	/** @param array<string,array<string,mixed>> $config */
+	/** @param array<string,mixed> $config */
 	public function __construct(array $config)
 	{
-		$this->dot = dot($config);
+		$this->config = $config;
 	}
 
 	/**
@@ -33,7 +32,21 @@ final class Config
 	 */
 	public function get(string $key, $default = null)
 	{
-		return $this->dot->get($key, $default);
+		if (array_key_exists($key, $this->config)) {
+			return $this->config[$key];
+		}
+
+		$items = $this->config;
+
+		foreach (explode('.', $key) as $segment) {
+			if (! is_array($items) || ! array_key_exists($segment, $items)) {
+				return $default;
+			}
+
+			$items = $items[$segment];
+		}
+
+		return $items;
 	}
 
 	/**
@@ -41,7 +54,21 @@ final class Config
 	 */
 	public function has(string $key): bool
 	{
-		return $this->dot->has($key);
+		if (array_key_exists($key, $this->config)) {
+			return true;
+		}
+
+		$items = $this->config;
+
+		foreach (explode('.', $key) as $segment) {
+			if (! is_array($items) || ! array_key_exists($segment, $items)) {
+				return false;
+			}
+
+			$items = $items[$segment];
+		}
+
+		return true;
 	}
 
 	/**
@@ -52,7 +79,7 @@ final class Config
 	 */
 	public function isBlank(string $key): bool
 	{
-		$value = $this->dot->get($key);
+		$value = $this->get($key);
 
 		if ($value === false || $value === null) {
 			return true;

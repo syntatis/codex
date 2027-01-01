@@ -197,6 +197,25 @@ class HookTest extends WPTestCase
 		$this->assertSame(190, has_filter('the_content', $func));
 	}
 
+	/** @group with-ref */
+	public function testInvocableObjectRefs(): void
+	{
+		$first = new InvocableCallback();
+		$second = new InvocableCallback();
+
+		$this->hook->addAction('wp', $first, 10, 1, ['id' => 'first']);
+		$this->hook->addAction('wp', $second, 10, 1, ['id' => 'second']);
+
+		$this->assertSame(10, $this->hook->hasAction('wp', '#first'));
+		$this->assertSame(10, $this->hook->hasAction('wp', '#second'));
+
+		$this->hook->removeAction('wp', '#first', 10);
+		$this->hook->removeAction('wp', '#second', 10);
+
+		$this->assertFalse(has_action('wp', $first));
+		$this->assertFalse(has_action('wp', $second));
+	}
+
 	public function testRemoveActionClassMethod(): void
 	{
 		$callback = new CallbackTest();
@@ -634,6 +653,13 @@ class CallbackTest {
 	}
 
 	public static function run(): void
+	{
+	}
+}
+
+class InvocableCallback
+{
+	public function __invoke(): void
 	{
 	}
 }
