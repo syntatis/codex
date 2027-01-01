@@ -191,6 +191,11 @@ final class Hook
 		foreach ($this->filters as $hook) {
 			remove_filter($hook['tag'], $hook['callback'], $hook['priority']);
 		}
+
+		$this->actions = [];
+		$this->filters = [];
+		$this->refs = [];
+		$this->aliases = [];
 	}
 
 	/**

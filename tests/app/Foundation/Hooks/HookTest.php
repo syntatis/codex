@@ -483,6 +483,24 @@ class HookTest extends WPTestCase
 		$this->assertFalse(has_filter('all_plugins', $func));
 	}
 
+	/** @group with-ref */
+	public function testReuseRefAfterRemoveAll(): void
+	{
+		$func = static fn () => true;
+
+		$this->hook->addAction('wp', $func, 10, 1, ['id' => 'reusable']);
+
+		$this->assertSame(10, $this->hook->hasAction('wp', '#reusable'));
+
+		$this->hook->removeAll();
+
+		$this->assertFalse($this->hook->hasAction('wp', '#reusable'));
+
+		$this->hook->addAction('wp', $func, 10, 1, ['id' => 'reusable']);
+
+		$this->assertSame(10, $this->hook->hasAction('wp', '#reusable'));
+	}
+
 	public function testHasAction(): void
 	{
 		$func1 = static function ($value): void {
