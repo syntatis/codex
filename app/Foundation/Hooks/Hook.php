@@ -42,14 +42,14 @@ final class Hook
 	/**
 	 * The array of actions registered with WordPress.
 	 *
-	 * @var array<array{tag:string,callback:callable,priority:int,accepted_args:int}>
+	 * @var array<array{tag:string,callback:callable,priority:int}>
 	 */
 	private array $actions = [];
 
 	/**
 	 * The array of filters registered with WordPress.
 	 *
-	 * @var array<array{tag:string,callback:callable,priority:int,accepted_args:int}>
+	 * @var array<array{tag:string,callback:callable,priority:int}>
 	 */
 	private array $filters = [];
 
@@ -76,7 +76,11 @@ final class Hook
 
 		add_action($name, $callback, $priority, $acceptedArgs);
 
-		$this->actions = $this->add($this->actions, $name, $callback, $priority, $acceptedArgs);
+		$this->actions[] = [
+			'tag' => $name,
+			'callback' => $callback,
+			'priority' => $priority,
+		];
 	}
 
 	/**
@@ -102,7 +106,11 @@ final class Hook
 
 		add_filter($name, $callback, $priority, $acceptedArgs);
 
-		$this->filters = $this->add($this->filters, $name, $callback, $priority, $acceptedArgs);
+		$this->filters[] = [
+			'tag' => $name,
+			'callback' => $callback,
+			'priority' => $priority,
+		];
 	}
 
 	/**
@@ -208,29 +216,6 @@ final class Hook
 		$parser = new Parser($obj);
 		$parser->hook($this);
 		$parser->parse();
-	}
-
-	/**
-	 * Add a new hook (action or filter) to the collection.
-	 *
-	 * @param array<array{tag:string,callback:callable,priority:int,accepted_args:int}> $hooks        The current collection of hooks.
-	 * @param string                                                                    $name         The name of the hook being registered.
-	 * @param callable                                                                  $callback     The function to be called when the hook is triggered.
-	 * @param int                                                                       $priority     The priority at which the function should be fired.
-	 * @param int                                                                       $acceptedArgs The number of arguments that should be passed to the callback.
-	 *
-	 * @return array<array{tag:string,callback:callable,priority:int,accepted_args:int}>
-	 */
-	private function add(array $hooks, string $name, callable $callback, int $priority, int $acceptedArgs): array
-	{
-		$hooks[] = [
-			'accepted_args' => $acceptedArgs,
-			'callback' => $callback,
-			'tag' => $name,
-			'priority' => $priority,
-		];
-
-		return $hooks;
 	}
 
 	/** @param array{callback:callable} $entry */
