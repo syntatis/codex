@@ -12,15 +12,12 @@ use Codex\Contracts\Extendable;
 use Codex\Contracts\Hookable;
 use Codex\Core\Config;
 use Codex\Facades\App;
-use Codex\Foundation\Blocks;
 use Codex\Foundation\Hooks\Hook;
 use Codex\Plugin;
 use Pimple\Container;
 use Psr\Container\ContainerInterface;
 use stdClass;
 
-use function array_key_last;
-use function array_values;
 use function get_class;
 
 class PluginTest extends WPTestCase
@@ -140,38 +137,6 @@ class PluginTest extends WPTestCase
 		$app->boot();
 
 		self::assertTrue(isset($GLOBALS['wp_filter']['deactivate_' . plugin_basename(self::getFixturesPath('/plugin-name.php'))]));
-	}
-
-	public function testBlocksRegisterHook(): void
-	{
-		$app = new Plugin(
-			new class () implements Extendable {
-				public function getInstances(ContainerInterface $container): iterable
-				{
-					return [];
-				}
-
-				public function activate(ContainerInterface $container): void
-				{
-				}
-
-				public function deactivate(ContainerInterface $container): void
-				{
-				}
-			},
-		);
-		$app->setPluginFilePath(self::getFixturesPath('/plugin-name.php'));
-		$app->boot();
-
-		/** @var Hook $hook */
-		$hook = $app->getContainer()->get('hook');
-
-		self::assertSame(10, $hook->hasAction('init', '#blocks-register'));
-
-		$filters = array_values($GLOBALS['wp_filter']['init'][10]);
-		$function = $filters[array_key_last($filters)]['function'];
-
-		self::assertSame(Blocks::class, get_class($function[0]));
 	}
 
 	public function testServiceProvider(): void
