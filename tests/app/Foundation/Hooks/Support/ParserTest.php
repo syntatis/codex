@@ -161,6 +161,27 @@ class ParserTest extends WPTestCase
 		$this->assertSame($instance, $added['function']);
 	}
 
+	public function testParseSameClassTwice(): void
+	{
+		$first = new WithSubclassedAttributes();
+		$second = new WithSubclassedAttributes();
+		$invocable = new SubclassedActionInvocable();
+		$invocableSecond = new SubclassedActionInvocable();
+
+		$hook = new Hook();
+		$hook->parse($first);
+		$hook->parse($second);
+		$hook->parse($invocable);
+		$hook->parse($invocableSecond);
+
+		$this->assertEquals(345, has_action('init', [$first, 'onAction']));
+		$this->assertEquals(345, has_action('init', [$second, 'onAction']));
+		$this->assertEquals(456, has_filter('the_content', [$first, 'onFilter']));
+		$this->assertEquals(456, has_filter('the_content', [$second, 'onFilter']));
+		$this->assertEquals(567, has_action('init', $invocable));
+		$this->assertEquals(567, has_action('init', $invocableSecond));
+	}
+
 	public function testWithConstructor(): void
 	{
 		$instance = new WithConstructor();

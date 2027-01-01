@@ -10,7 +10,9 @@ use Codex\Foundation\Hooks\Filter;
 use Codex\Foundation\Hooks\Hook;
 use ReflectionAttribute;
 use ReflectionClass;
+use ReflectionMethod;
 
+use function get_class;
 use function is_callable;
 use function strlen;
 use function strncmp;
@@ -18,6 +20,13 @@ use function strncmp;
 /** @internal */
 final class Parser implements Hookable
 {
+	/**
+	 * Parsed hook metadata, cached by class name.
+	 *
+	 * @var array<string,array<int,array{action:bool,name:string,priority:int,acceptedArgs:int,options:array<string,mixed>,method:?string}>>
+	 */
+	private static array $metadata = [];
+
 	private Hook $hook;
 
 	private object $obj;
@@ -38,52 +47,70 @@ final class Parser implements Hookable
 
 	public function parse(): void
 	{
-		$this->parseClassAttrs();
-		$this->parseMethodAttrs();
-	}
+		$class = get_class($this->obj);
 
-	private function parseClassAttrs(): void
-	{
-		/**
-		 * A callable object is a class with an __invoke method.
-		 */
-		if (! is_callable($this->obj)) {
-			return;
+		if (! isset(self::$metadata[$class])) {
+			self::$metadata[$class] = $this->buildMetadata();
 		}
 
-		$attributes = $this->ref->getAttributes(Filter::class, ReflectionAttribute::IS_INSTANCEOF);
+		foreach (self::$metadata[$class] as $hook) {
+			$callback = $hook['method'] === null
+				? $this->obj
+				: [$this->obj, $hook['method']];
 
-		foreach ($attributes as $attribute) {
-			$instance = $attribute->newInstance();
-
-			if ($instance instanceof Action) {
+			if ($hook['action']) {
 				$this->hook->addAction(
-					$instance->getName(),
-					$this->obj,
-					$instance->getPriority(),
-					$instance->getAcceptedArgs(),
-					$instance->getOptions(),
+					$hook['name'],
+					// @phpstan-ignore-next-line - The callback is callable.
+					$callback,
+					$hook['priority'],
+					$hook['acceptedArgs'],
+					$hook['options'],
 				);
 
 				continue;
 			}
 
 			$this->hook->addFilter(
-				$instance->getName(),
-				$this->obj,
-				$instance->getPriority(),
-				$instance->getAcceptedArgs(),
-				$instance->getOptions(),
+				$hook['name'],
+				// @phpstan-ignore-next-line - The callback is callable.
+				$callback,
+				$hook['priority'],
+				$hook['acceptedArgs'],
+				$hook['options'],
 			);
 		}
 	}
 
-	private function parseMethodAttrs(): void
+	/**
+	 * Build hook metadata from the attributes on the class and its methods.
+	 *
+	 * @return array<int,array{action:bool,name:string,priority:int,acceptedArgs:int,options:array<string,mixed>,method:?string}>
+	 */
+	private function buildMetadata(): array
 	{
-		$methods = $this->ref->getMethods();
+		$metadata = [];
 
-		foreach ($methods as $method) {
-			if (! $method->isPublic() || $method->isAbstract()) {
+		/**
+		 * A callable object is a class with an __invoke method.
+		 */
+		if (is_callable($this->obj)) {
+			foreach ($this->ref->getAttributes(Filter::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+				$instance = $attribute->newInstance();
+
+				$metadata[] = [
+					'action' => $instance instanceof Action,
+					'name' => $instance->getName(),
+					'priority' => $instance->getPriority(),
+					'acceptedArgs' => $instance->getAcceptedArgs(),
+					'options' => $instance->getOptions(),
+					'method' => null,
+				];
+			}
+		}
+
+		foreach ($this->ref->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+			if ($method->isAbstract()) {
 				continue;
 			}
 
@@ -96,33 +123,20 @@ final class Parser implements Hookable
 				continue;
 			}
 
-			$attributes = $method->getAttributes(Filter::class, ReflectionAttribute::IS_INSTANCEOF);
-
-			foreach ($attributes as $attribute) {
+			foreach ($method->getAttributes(Filter::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
 				$instance = $attribute->newInstance();
 
-				if ($instance instanceof Action) {
-					$this->hook->addAction(
-						$instance->getName(),
-						// @phpstan-ignore-next-line - $method->getName() is callable
-						[$this->obj, $method->getName()],
-						$instance->getPriority(),
-						$instance->getAcceptedArgs(),
-						$instance->getOptions(),
-					);
-
-					continue;
-				}
-
-				$this->hook->addFilter(
-					$instance->getName(),
-					// @phpstan-ignore-next-line - $method->getName() is callable
-					[$this->obj, $method->getName()],
-					$instance->getPriority(),
-					$instance->getAcceptedArgs(),
-					$instance->getOptions(),
-				);
+				$metadata[] = [
+					'action' => $instance instanceof Action,
+					'name' => $instance->getName(),
+					'priority' => $instance->getPriority(),
+					'acceptedArgs' => $instance->getAcceptedArgs(),
+					'options' => $instance->getOptions(),
+					'method' => $method->getName(),
+				];
 			}
 		}
+
+		return $metadata;
 	}
 }
